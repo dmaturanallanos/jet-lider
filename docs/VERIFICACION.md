@@ -2,6 +2,7 @@
 
 ## Actualización: asistencia múltiple — 5 de diciembre de 2026
 
+- Mejora posterior: selección de varias fechas de la semana o período mensual, agrupación por trabajador, búsqueda, selección por persona y de todos los visibles, filtros opcionales y selección persistente con aviso de filas ocultas. Cuatro pruebas de navegador aprobadas (flujo y navegación en escritorio/móvil), tipos, lint y build correctos; capturas de selección y revisión inspeccionadas. Reutiliza la migración 16, sin cambios nuevos de base de datos. La migración 16 ya se verificó disponible en Supabase, con acceso anónimo rechazado; no se marcaron asistencias reales para comprobar la interfaz.
 - Migración nueva `202612050016_bulk_attendance.sql` aplicada en PostgreSQL embebido de pruebas; tipos generados desde el catálogo migrado. Pendiente de aplicación y verificación en Supabase remoto; no se modificaron asistencias reales.
 - 105 pruebas locales aprobadas, una integración Supabase omitida por falta de entorno de prueba. La selección múltiple cubre transacción completa o reversión, notas, auditoría, versiones, reenvíos, duplicados, límites, futuros, cancelados y permisos entre espacios y roles. No se simularon solicitudes concurrentes en un PostgreSQL remoto.
 - 38 pruebas Playwright aprobadas en escritorio y móvil, incluida selección, revisión, reinicio al cambiar fecha y demostración de solo lectura. Lint y build de producción con TypeScript correctos. Capturas locales en `artifacts/asistencia-multiple-*.png` (no publicadas).

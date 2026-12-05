@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-test('asistencia múltiple selecciona varios, revisa nombres y no guarda en demostración', async ({
+test('asistencia múltiple selecciona distintas fechas y trabajadores conservando los filtros', async ({
   page,
 }) => {
   await page.goto('/demo/turnos?date=2020-11-02&mode=day');
@@ -11,13 +11,16 @@ test('asistencia múltiple selecciona varios, revisa nombres y no guarda en demo
   await expect(
     dialog.getByRole('button', { name: 'Revisar selección', exact: true }),
   ).toBeDisabled();
-  const checkboxes = dialog.getByRole('checkbox');
+  const camila = dialog.getByRole('region', { name: 'Turnos de Camila Rojas', exact: true });
+  const checkboxes = camila.getByRole('checkbox');
   expect(await checkboxes.count()).toBeGreaterThan(1);
   await checkboxes.nth(0).check();
   await checkboxes.nth(1).check();
   await expect(dialog.getByText('2 turnos seleccionados', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Revisar selección', exact: true }).click();
   await expect(dialog.getByRole('listitem')).toHaveCount(2);
+  await expect(dialog.getByRole('listitem').nth(0)).toContainText(/lun/i);
+  await expect(dialog.getByRole('listitem').nth(1)).toContainText(/mar/i);
   await dialog.getByRole('button', { name: 'Confirmar que asistieron', exact: true }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Demostración de solo lectura.' }),
@@ -28,19 +31,36 @@ test('asistencia múltiple selecciona varios, revisa nombres y no guarda en demo
   await expect(
     dialog.getByRole('button', { name: 'Revisar selección', exact: true }),
   ).toBeDisabled();
-  await dialog
-    .getByRole('button', { name: 'Seleccionar todos los pendientes', exact: true })
-    .click();
+  await camila.getByRole('button', { name: 'Seleccionar 5 turnos', exact: true }).click();
+  await expect(dialog.getByText('5 turnos seleccionados', { exact: true })).toBeVisible();
+  await camila.getByRole('button', { name: 'Quitar turnos', exact: true }).click();
+  await expect(dialog.getByText('0 turnos seleccionados', { exact: true })).toBeVisible();
+  await dialog.getByLabel('Buscar en la selección').fill('Camila');
+  await dialog.getByRole('button', { name: 'Seleccionar todos los visibles', exact: true }).click();
+  await expect(dialog.getByText('5 turnos seleccionados', { exact: true })).toBeVisible();
+  await dialog.getByLabel('Buscar en la selección').fill('Matías');
+  await expect(dialog.getByText(/5 seleccionados están fuera del filtro actual/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Seleccionar todos los visibles', exact: true }).click();
+  await expect(dialog.getByText('10 turnos seleccionados', { exact: true })).toBeVisible();
   await expect(
     dialog.getByRole('button', { name: 'Revisar selección', exact: true }),
   ).toBeEnabled();
-  await dialog.getByLabel('Día de asistencia').fill('2020-11-01');
-  await expect(dialog.getByText('0 turnos seleccionados', { exact: true })).toBeVisible();
+  await dialog.getByText('Filtrar por fecha o estado', { exact: true }).click();
+  await dialog.getByLabel('Desde', { exact: true }).fill('2020-11-06');
+  await expect(dialog.getByText('10 turnos seleccionados', { exact: true })).toBeVisible();
+  await dialog
+    .getByRole('combobox', { name: 'Estado de asistencia', exact: true })
+    .selectOption('absent');
   await expect(
-    dialog.getByText('No hay turnos disponibles para este día en el calendario filtrado.', {
-      exact: true,
-    }),
+    dialog.getByText(
+      'No hay turnos que coincidan. Cambia los filtros o el período del calendario.',
+      {
+        exact: true,
+      },
+    ),
   ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Revisar selección', exact: true }).click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(10);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
     true,
   );
