@@ -6,6 +6,7 @@ import { canManage } from '@/lib/permissions';
 import { DeleteShift } from './delete-shift';
 import { Attendance, attendanceLabels } from './attendance';
 import { ExportAttendance } from './export-attendance';
+import { BulkAttendance } from './bulk-attendance';
 import type { ViewProps } from '@/features/shared/view-props';
 import type { Row } from '@/types/database';
 import { Avatar, Badge, Empty, Modal, Status } from '@/components/ui/primitives';
@@ -407,6 +408,7 @@ export function Calendar(props: ViewProps) {
             Copiar semana
           </button>
           <ExportAttendance date={date} demo={props.demo} notify={props.notify} />
+          <BulkAttendance {...props} />
           <button className="btn" onClick={() => edit({ kind: 'absence' })}>
             <Plus />
             Ausencia o día libre

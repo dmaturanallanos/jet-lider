@@ -1,4 +1,50 @@
 import { test, expect } from '@playwright/test';
+test('asistencia múltiple selecciona varios, revisa nombres y no guarda en demostración', async ({
+  page,
+}) => {
+  await page.goto('/demo/turnos?date=2020-11-02&mode=day');
+  await page.getByRole('button', { name: 'Marcar asistencia múltiple', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(
+    dialog.getByRole('heading', { name: 'Asistencia múltiple', exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole('button', { name: 'Revisar selección', exact: true }),
+  ).toBeDisabled();
+  const checkboxes = dialog.getByRole('checkbox');
+  expect(await checkboxes.count()).toBeGreaterThan(1);
+  await checkboxes.nth(0).check();
+  await checkboxes.nth(1).check();
+  await expect(dialog.getByText('2 turnos seleccionados', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Revisar selección', exact: true }).click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(2);
+  await dialog.getByRole('button', { name: 'Confirmar que asistieron', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Demostración de solo lectura.' }),
+  ).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Volver a seleccionar', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Quitar selección', exact: true }).click();
+  await expect(
+    dialog.getByRole('button', { name: 'Revisar selección', exact: true }),
+  ).toBeDisabled();
+  await dialog
+    .getByRole('button', { name: 'Seleccionar todos los pendientes', exact: true })
+    .click();
+  await expect(
+    dialog.getByRole('button', { name: 'Revisar selección', exact: true }),
+  ).toBeEnabled();
+  await dialog.getByLabel('Día de asistencia').fill('2020-11-01');
+  await expect(dialog.getByText('0 turnos seleccionados', { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByText('No hay turnos disponibles para este día en el calendario filtrado.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+});
 test('equipo separa activos e inactivos y ofrece acciones protegidas por trabajador', async ({
   page,
 }) => {

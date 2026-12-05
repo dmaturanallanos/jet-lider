@@ -101,6 +101,105 @@ it('separa inactivos sin perder datos, controla versiones y protege cambios de e
       .rows,
   ).toHaveLength(1);
 });
+it('asistencia múltiple guarda todos, conserva notas y audita cada turno', async () => {
+  const second = (
+    await db.query<{ id: string }>(
+      "insert into shifts(worker_id,type_id,starts_at,ends_at) values($1,$2,'2020-11-03T10:00Z','2020-11-03T18:00Z') returning id",
+      [w, type],
+    )
+  ).rows[0].id;
+  await db.query("select save_attendance($1,'absent','Nota a conservar',0)", [shiftId]);
+  const items = [
+    { shift_id: shiftId, shift_version: 1, attendance_version: 1 },
+    { shift_id: second, shift_version: 1, attendance_version: 0 },
+  ];
+  expect(
+    (
+      await db.query<{ total: number }>('select mark_attendance_present($1::jsonb) as total', [
+        JSON.stringify(items),
+      ])
+    ).rows[0].total,
+  ).toBe(2);
+  expect(
+    (await db.query("select id from shift_attendance where status='present'")).rows,
+  ).toHaveLength(2);
+  expect(
+    (await db.query('select notes from shift_attendance where shift_id=$1', [shiftId])).rows[0],
+  ).toEqual({ notes: 'Nota a conservar' });
+  expect(
+    (
+      await db.query(
+        "select id from activity_logs where entity='shift_attendance' and action='UPDATE'",
+      )
+    ).rows,
+  ).toHaveLength(1);
+  await denied('select mark_attendance_present($1::jsonb)', [JSON.stringify(items)], /cambi/);
+  expect(
+    (await db.query('select version from shift_attendance where shift_id=$1', [shiftId])).rows[0],
+  ).toEqual({ version: 2 });
+});
+it('asistencia múltiple revierte todo ante una versión vieja, turno inválido o de otro espacio', async () => {
+  const second = (
+    await db.query<{ id: string }>(
+      "insert into shifts(worker_id,type_id,starts_at,ends_at) values($1,$2,'2020-11-03T10:00Z','2020-11-03T18:00Z') returning id",
+      [w, type],
+    )
+  ).rows[0].id;
+  const ordered = [shiftId, second].sort();
+  const items = ordered.map((shift_id) => ({ shift_id, shift_version: 1, attendance_version: 0 }));
+  // Second item fails after the first was inserted: no partial result survives.
+  await denied(
+    'select mark_attendance_present($1::jsonb)',
+    [JSON.stringify([items[0], { ...items[1], shift_version: 2 }])],
+    /cambi/,
+  );
+  await denied(
+    'select mark_attendance_present($1::jsonb)',
+    [JSON.stringify([items[0], { ...items[1], attendance_version: 1 }])],
+    /cambi/,
+  );
+  await db.query("update shifts set status='cancelled' where id=$1", [ordered[1]]);
+  const version = (
+    await db.query<{ version: number }>('select version from shifts where id=$1', [ordered[1]])
+  ).rows[0].version;
+  await denied(
+    'select mark_attendance_present($1::jsonb)',
+    [JSON.stringify([items[0], { ...items[1], shift_version: version }])],
+    /Solo puedes/,
+  );
+  expect((await db.query('select id from shift_attendance')).rows).toHaveLength(0);
+  await as(b);
+  await denied('select mark_attendance_present($1::jsonb)', [JSON.stringify([items[0]])], /cambi/);
+  await as(u);
+  await denied(
+    'select mark_attendance_present($1::jsonb)',
+    [JSON.stringify([items[0]])],
+    /FORBIDDEN/,
+  );
+  await as(null);
+  await db.exec('set role anon');
+  await denied('select mark_attendance_present($1::jsonb)', [JSON.stringify([items[0]])]);
+});
+it('asistencia múltiple rechaza duplicados, vacíos y fechas futuras sin guardar', async () => {
+  const item = { shift_id: shiftId, shift_version: 1, attendance_version: 0 };
+  for (const items of [
+    [],
+    [item, item],
+    Array.from({ length: 201 }, () => item),
+    [{ ...item, attendance_version: -1 }],
+  ])
+    await denied('select mark_attendance_present($1::jsonb)', [JSON.stringify(items)]);
+  await db.query(
+    "update shifts set starts_at='2099-01-01T10:00Z',ends_at='2099-01-01T18:00Z' where id=$1",
+    [shiftId],
+  );
+  await denied(
+    'select mark_attendance_present($1::jsonb)',
+    [JSON.stringify([{ ...item, shift_version: 2 }])],
+    /Solo puedes/,
+  );
+  expect((await db.query('select id from shift_attendance')).rows).toHaveLength(0);
+});
 it('marca presente o ausente, corrige con versión y permite volver a sin registrar', async () => {
   await db.query("select save_attendance($1,'present','Llegó',0)", [shiftId]);
   let r = (

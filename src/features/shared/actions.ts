@@ -75,6 +75,30 @@ export async function mutate(action: string, input: unknown): Promise<ActionResu
         check(error);
         break;
       }
+      case 'attendance-bulk': {
+        await requireAdmin();
+        const items = z
+          .array(
+            z.object({
+              shift_id: id,
+              shift_version: z.number().int().positive(),
+              attendance_version: z.number().int().nonnegative(),
+            }),
+          )
+          .min(1)
+          .max(200)
+          .parse(input);
+        if (new Set(items.map((item) => item.shift_id)).size !== items.length)
+          throw new Error('La selección contiene turnos repetidos.');
+        const { data: count, error } = await db.rpc('mark_attendance_present', { items });
+        if (error?.code === 'PGRST202')
+          throw new Error(
+            'Falta aplicar la migración 202612050016 en Supabase. No se guardó ninguna asistencia.',
+          );
+        check(error);
+        revalidatePath('/', 'layout');
+        return { ok: true, message: `${count} turnos marcados como Asistió.` };
+      }
       case 'attendance': {
         await requireAdmin();
         const v = z

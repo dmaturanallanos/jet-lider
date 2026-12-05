@@ -771,11 +771,12 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      can_task: { Args: { target: string }; Returns: boolean };
       can_edit_entry: { Args: { target: string }; Returns: boolean };
       is_active: { Args: Record<string, never>; Returns: boolean };
       is_admin: { Args: Record<string, never>; Returns: boolean };
-      can_task: { Args: { target: string }; Returns: boolean };
       can_entry: { Args: { target: string }; Returns: boolean };
+      mark_attendance_present: { Args: { items: Json }; Returns: number };
       save_shift_batch: {
         Args: { request_id: string; items: Json; series_description?: string };
         Returns: number;
@@ -784,6 +785,11 @@ export type Database = {
       my_contact: {
         Args: Record<string, never>;
         Returns: { email: string | null; phone: string | null }[];
+      };
+      set_avatar: { Args: { target_worker: string; object_path: string }; Returns: undefined };
+      save_contract_month: {
+        Args: { payload: Json; expected_version: number };
+        Returns: undefined;
       };
       save_attendance: {
         Args: {
@@ -795,13 +801,9 @@ export type Database = {
         Returns: undefined;
       };
       save_payment_entry: { Args: { payload: Json; expected_version: number }; Returns: undefined };
-      set_avatar: { Args: { target_worker: string; object_path: string }; Returns: undefined };
-      save_contract_month: {
-        Args: { payload: Json; expected_version: number };
-        Returns: undefined;
-      };
-      save_absence: { Args: { payload: Json; private_note: string }; Returns: string };
+      current_workspace: { Args: Record<string, never>; Returns: string };
       my_worker_id: { Args: Record<string, never>; Returns: string };
+      save_absence: { Args: { payload: Json; private_note: string }; Returns: string };
       save_task: {
         Args: { payload: Json; assignees: string[]; expected_version?: number };
         Returns: string;
@@ -815,14 +817,13 @@ export type Database = {
         Args: { account_email: string; administrator_name: string };
         Returns: string;
       };
-      current_workspace: { Args: Record<string, never>; Returns: string };
-      attendance_week: { Args: { week_start: string }; Returns: Json };
       payment_week: { Args: { week_start: string }; Returns: Json };
       contract_payment_month: { Args: { month_start: string }; Returns: Json };
       delete_operational_record: {
         Args: { record_kind: string; target_id: string; expected_version: number };
         Returns: Json;
       };
+      attendance_week: { Args: { week_start: string }; Returns: Json };
       dashboard_summary: { Args: { day: string; week_start: string }; Returns: Json };
       worker_impact: { Args: { target: string }; Returns: Json };
     };

@@ -1,5 +1,14 @@
 # Verificación de la entrega
 
+## Actualización: asistencia múltiple — 5 de diciembre de 2026
+
+- Migración nueva `202612050016_bulk_attendance.sql` aplicada en PostgreSQL embebido de pruebas; tipos generados desde el catálogo migrado. Pendiente de aplicación y verificación en Supabase remoto; no se modificaron asistencias reales.
+- 105 pruebas locales aprobadas, una integración Supabase omitida por falta de entorno de prueba. La selección múltiple cubre transacción completa o reversión, notas, auditoría, versiones, reenvíos, duplicados, límites, futuros, cancelados y permisos entre espacios y roles. No se simularon solicitudes concurrentes en un PostgreSQL remoto.
+- 38 pruebas Playwright aprobadas en escritorio y móvil, incluida selección, revisión, reinicio al cambiar fecha y demostración de solo lectura. Lint y build de producción con TypeScript correctos. Capturas locales en `artifacts/asistencia-multiple-*.png` (no publicadas).
+- Actualización compatible de Next.js y eslint-config-next de 16.4.3 a 16.4.6 tras el aviso del build, y cross-spawn a la versión corregida del lockfile. [Aviso oficial de Next.js](https://github.com/vercel/next.js/security/advisories/GHSA-f3mh-rxg3-f5g2). La auditoría npm posterior registra 14 avisos moderados, sin avisos altos ni críticos; no se aplicaron cambios incompatibles con `audit fix --force`.
+
+Los apartados siguientes conservan el resultado histórico de la entrega inicial.
+
 Fecha: 1 de noviembre de 2026. Entorno: Windows, Node.js 24.15.0. No había repositorio ni código previo, `.env.local`, Docker o plataforma Supabase conectada.
 
 Actualización posterior: se recibieron credenciales, se configuró `.env.local` y se verificaron consultas reales de solo lectura a REST, Auth y Storage. Los resultados y pendientes actuales están en [SUPABASE_ESTADO.md](SUPABASE_ESTADO.md). Las limitaciones indicadas abajo corresponden a las pruebas completas, que todavía no se han ejecutado contra el backend remoto.
