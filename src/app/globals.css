@@ -165,18 +165,10 @@ h3 {
   align-items: center;
 }
 .brandmark {
-  background: #00b8ee;
-  color: #052437;
-  font-weight: 900;
-  font-size: 25px;
-  font-style: italic;
-  width: 49px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  letter-spacing: -3px;
-  padding-right: 4px;
+  width: 52px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 .brand strong {
   font-size: 18px;
@@ -913,6 +905,21 @@ dialog::backdrop {
 .authinner h1 {
   font-size: 27px;
 }
+.authwelcome {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.authwelcome > div {
+  flex: 1;
+  min-width: 0;
+}
+.authmascot {
+  width: 96px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
 .skeleton {
   background: var(--panel2);
   border-radius: 10px;
@@ -1005,10 +1012,8 @@ dialog::backdrop {
     display: none;
   }
   .brandmark {
-    height: 32px;
-    width: 36px;
-    font-size: 20px;
-    border-radius: 7px;
+    height: auto;
+    width: 38px;
   }
   .brand strong {
     font-size: 16px;

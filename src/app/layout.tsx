@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: 'Turnos, equipo y continuidad operativa.',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Jet Líder' },
-  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: '/icons/jet-192.png', apple: '/icons/jet-apple-touch-icon.png' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b121c' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

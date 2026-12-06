@@ -311,7 +311,7 @@ test('tema persiste y la PWA no almacena respuestas operativas', async ({ page, 
   const manifest = await context.request.get('/manifest.webmanifest');
   expect((await manifest.json()).display).toBe('standalone');
   for (const size of [192, 512])
-    expect((await context.request.get(`/icons/icon-${size}.png`)).ok()).toBe(true);
+    expect((await context.request.get(`/icons/jet-${size}.png`)).ok()).toBe(true);
   expect(errors).toEqual([]);
 });
 test('sin conexión muestra aviso y navegación segura de respaldo', async ({ page, context }) => {

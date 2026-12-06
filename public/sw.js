@@ -1,6 +1,6 @@
 /* Cache only the public, static offline shell. Never cache auth, HTML responses or API data. */
-const CACHE='jet-shell-v1';
-const ASSETS=['/offline.html','/icons/icon-192.png','/icons/icon-512.png'];
+const CACHE='jet-shell-v2';
+const ASSETS=['/offline.html','/icons/jet-192.png','/icons/jet-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('jet-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting();if(e.data?.type==='CLEAR_USER_DATA')e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));});

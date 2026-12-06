@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { JetMark } from '@/components/jet-mark';
 import { useRouter } from 'next/navigation';
 import { browserDb } from '@/lib/supabase/browser';
 import { authMessage } from './errors';
@@ -90,7 +91,7 @@ export function ResetPassword() {
     <main className="authform" style={{ minHeight: '100dvh' }}>
       <section className="authinner">
         <Link className="brand" href="/acceso">
-          <span className="brandmark">jet</span>
+          <JetMark />
           <strong>Jet Líder</strong>
         </Link>
         <h1>Restablecer contraseña</h1>

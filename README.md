@@ -248,7 +248,7 @@ Esta prueba no se ejecutó en la entrega: no había plataforma Supabase ni Docke
 
 ## PWA y despliegue
 
-Manifest, iconos 192/512 px, máscara y Apple Touch Icon están incluidos; se regeneran con `node scripts/generate-icons.mjs`. Android/computadores compatibles ofrecen instalación cuando el navegador lo permite. En iPhone: Safari → Compartir → Agregar a inicio.
+Manifest, iconos 192/512 px, máscara y Apple Touch Icon están incluidos; se regeneran junto con la imagen WebP de la interfaz con `node scripts/generate-icons.mjs`, usando el personaje original en `assets/branding/mascota-jet.png`. Los iconos actuales usan el prefijo `jet-`; los anteriores se conservan para compatibilidad. Al cambiar recursos precargados, actualiza también la versión de caché en `public/sw.js`. Android/computadores compatibles ofrecen instalación cuando el navegador lo permite. En iPhone: Safari → Compartir → Agregar a inicio.
 
 El service worker guarda exclusivamente la página pública sin conexión y los iconos. No almacena HTML operativo, respuestas API, archivos privados ni sesiones. No hay cola de sincronización. Al cerrar sesión se eliminan la sesión y los datos temporales del navegador; el tema puede conservarse. Los formularios abiertos se mantienen en memoria mientras no se recargue/cierre la página. Una escritura sin conexión nunca se presenta como guardada.
 

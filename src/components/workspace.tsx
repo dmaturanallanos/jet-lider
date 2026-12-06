@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { JetMark } from '@/components/jet-mark';
 import { useTheme } from 'next-themes';
 import {
   LayoutDashboard,
@@ -45,10 +46,7 @@ const navigation = [
   { id: 'configuracion', label: 'Configuración', icon: Settings2 },
 ] as const;
 const titles: Record<View, [string, string]> = {
-  pagos: [
-    'Preparación de pagos',
-    'Boletas semanales, sueldos mensuales y anticipos de tu equipo.',
-  ],
+  pagos: ['Preparación de pagos', 'Boletas semanales, sueldos mensuales y anticipos de tu equipo.'],
   inicio: ['Tu operación, al día', 'Turnos, pendientes y el contexto que necesita tu equipo.'],
   turnos: ['Calendario de turnos', 'Coordina la cobertura y planifica la semana de tu equipo.'],
   tareas: ['Tareas de la operación', 'Responsables claros. Pendientes bajo control.'],
@@ -122,7 +120,7 @@ export function Workspace({
       </a>
       <aside className="sidebar">
         <Link className="brand" href={link('inicio')}>
-          <span className="brandmark">jet</span>
+          <JetMark />
           <div>
             <strong>Jet Líder</strong>
             <small>GESTIÓN OPERATIVA</small>
@@ -170,7 +168,7 @@ export function Workspace({
         <header className="topbar">
           <span className="eyebrow">JET / GESTIÓN LOGÍSTICA</span>
           <Link href={link('inicio')} className="brand">
-            <span className="brandmark">jet</span>
+            <JetMark />
             <div>
               <strong>Jet Líder</strong>
               <small>GESTIÓN OPERATIVA</small>

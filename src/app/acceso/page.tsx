@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import Image from 'next/image';
+import { JetMark } from '@/components/jet-mark';
 import { ArrowRight, ShieldCheck, CalendarDays, ClipboardList } from 'lucide-react';
 import { signIn } from '@/features/auth/actions';
 import { configured } from '@/lib/supabase/server';
@@ -12,7 +14,7 @@ export default async function Login({
     <main className="authpage">
       <section className="authstory">
         <div className="brand">
-          <span className="brandmark">jet</span>
+          <JetMark />
           <div>
             <strong>Jet Líder</strong>
             <small>GESTIÓN OPERATIVA</small>
@@ -40,14 +42,25 @@ export default async function Login({
       </section>
       <section className="authform">
         <div className="authinner">
-          <div>
-            <div className="eyebrow" style={{ marginBottom: 10 }}>
-              BIENVENIDO A TU OPERACIÓN
+          <div className="authwelcome">
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 10 }}>
+                BIENVENIDO A TU OPERACIÓN
+              </div>
+              <h1>Iniciar sesión</h1>
+              <p className="muted" style={{ marginTop: 8 }}>
+                Ingresa con el correo que habilitó tu administrador.
+              </p>
             </div>
-            <h1>Iniciar sesión</h1>
-            <p className="muted" style={{ marginTop: 8 }}>
-              Ingresa con el correo que habilitó tu administrador.
-            </p>
+            <Image
+              className="authmascot"
+              src="/branding/jet-mascot.webp"
+              alt="Personaje de Jet"
+              width={112}
+              height={112}
+              sizes="112px"
+              preload
+            />
           </div>
           {!configured() && (
             <div className="notice">
