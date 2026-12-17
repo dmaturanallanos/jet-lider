@@ -12,6 +12,8 @@ const entrySchema = z.object({
   contract_net: z.number().int().nullable(),
   notes: z.string(),
   version: z.number().int(),
+  boleta_received_at: z.string().nullable().optional(),
+  boleta_received_by: z.uuid().nullable().optional(),
 });
 export const paymentSourceSchema = z.object({
   workers: z.array(

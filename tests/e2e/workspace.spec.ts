@@ -1,4 +1,49 @@
 import { test, expect } from '@playwright/test';
+test('boletas recibidas se separan de pendientes y la demo permite revisar sin guardar', async ({
+  page,
+}) => {
+  await page.goto('/demo/pagos?date=2026-11-02');
+  const filters = page.getByRole('navigation', {
+    name: 'Filtrar recepción de boletas',
+    exact: true,
+  });
+  const camila = page.getByRole('region', { name: 'Pago de Camila Rojas', exact: true });
+  const valentina = page.getByRole('region', { name: 'Pago de Valentina Soto', exact: true });
+  await expect(camila).toBeVisible();
+  await expect(valentina).toHaveCount(0);
+  await filters.getByRole('link', { name: 'Recibidas', exact: true }).click();
+  await expect(valentina).toBeVisible();
+  await expect(camila).toHaveCount(0);
+  await expect(
+    valentina.getByRole('button', { name: 'Preparar pago', exact: true }),
+  ).toBeDisabled();
+  await valentina.getByRole('button', { name: 'Volver a pendientes', exact: true }).click();
+  await valentina
+    .getByRole('button', { name: 'Confirmar vuelta a pendientes', exact: true })
+    .click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Demostración de solo lectura.' }),
+  ).toBeVisible();
+  await expect(valentina).toBeVisible();
+  await filters.getByRole('link', { name: 'Todas', exact: true }).click();
+  await expect(camila).toBeVisible();
+  await expect(valentina).toBeVisible();
+  await filters.getByRole('link', { name: 'Pendientes de recibir', exact: true }).click();
+  await expect(valentina).toHaveCount(0);
+  await camila.getByRole('button', { name: 'Marcar boleta recibida', exact: true }).click();
+  await camila.getByRole('button', { name: 'Confirmar recepción', exact: true }).click();
+  await expect(camila).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Demostración de solo lectura.' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    filters.getByRole('link', { name: 'Pendientes de recibir', exact: true }),
+  ).toHaveAttribute('aria-current', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+});
 test('filtros rápidos combinan tipo y días, conservan selección y se limpian', async ({ page }) => {
   await page.goto('/demo/turnos?date=2020-11-02&mode=grid');
   const types = page.getByRole('navigation', { name: 'Filtro rápido por tipo', exact: true });

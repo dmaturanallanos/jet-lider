@@ -68,6 +68,71 @@ afterEach(async () => {
 afterAll(async () => {
   await db?.close();
 });
+it('marca y recupera una boleta por semana con fecha, actor, versión y auditoría', async () => {
+  await db.query('select save_payment_entry($1,0)', [payload()]);
+  await db.query("select set_boleta_received($1,'2026-11-02',true,1)", [worker]);
+  const received = (
+    await db.query<{ boleta_received_at: string; boleta_received_by: string; version: number }>(
+      'select boleta_received_at,boleta_received_by,version from payment_entries',
+    )
+  ).rows[0];
+  expect(received.boleta_received_at).toBeTruthy();
+  expect(received.boleta_received_by).toBe(admin);
+  expect(received.version).toBe(2);
+  await denied("select set_boleta_received($1,'2026-11-02',false,1)", [worker], /cambió/);
+  const audit = (
+    await db.query<{ after_data: { boleta_received_at: string; boleta_received_by: string } }>(
+      "select after_data from activity_logs where entity='payment_entries' and action='UPDATE'",
+    )
+  ).rows[0];
+  expect(audit.after_data.boleta_received_by).toBe(admin);
+  expect(audit.after_data.boleta_received_at).toBeTruthy();
+  await db.query("select set_boleta_received($1,'2026-11-02',false,2)", [worker]);
+  expect(
+    (await db.query('select boleta_received_at,boleta_received_by,version from payment_entries'))
+      .rows[0],
+  ).toEqual({ boleta_received_at: null, boleta_received_by: null, version: 3 });
+});
+it('la recepción protege espacios, roles, modalidad, semanas y preparación previa', async () => {
+  await denied("select set_boleta_received($1,'2026-11-02',true,1)", [worker], /Guarda primero/);
+  await db.query('select save_payment_entry($1,0)', [payload()]);
+  await denied("select set_boleta_received($1,'2026-11-03',true,1)", [worker], /inválidos/);
+  await denied("select set_boleta_received($1,'2026-11-09',true,1)", [worker], /Guarda primero/);
+  await as(other);
+  await denied("select set_boleta_received($1,'2026-11-02',true,1)", [worker], /no disponible/);
+  await as(workerUser);
+  await denied("select set_boleta_received($1,'2026-11-02',true,1)", [worker], /FORBIDDEN/);
+  await as(null);
+  await db.exec('set role anon');
+  await denied("select set_boleta_received($1,'2026-11-02',true,1)", [worker]);
+  await as(admin);
+  await db.query("update worker_private_details set employment_type='contrato' where id=$1", [
+    worker,
+  ]);
+  await denied("select set_boleta_received($1,'2026-11-02',true,1)", [worker], /solo a boletas/);
+  expect((await db.query('select boleta_received_at from payment_entries')).rows[0]).toEqual({
+    boleta_received_at: null,
+  });
+});
+it('no duplica recepciones y exige volver a pendientes para modificar ajustes', async () => {
+  await db.query('select save_payment_entry($1,0)', [payload()]);
+  await db.query("select set_boleta_received($1,'2026-11-02',true,1)", [worker]);
+  await denied("select set_boleta_received($1,'2026-11-02',true,1)", [worker], /cambió/);
+  await db.query("select set_boleta_received($1,'2026-11-02',true,2)", [worker]);
+  expect((await db.query('select version from payment_entries')).rows[0]).toEqual({ version: 2 });
+  const edit = JSON.parse(payload());
+  edit.overtime_minutes = 120;
+  await denied('select save_payment_entry($1,2)', [JSON.stringify(edit)], /pendientes/);
+  expect((await db.query('select overtime_minutes from payment_entries')).rows[0]).toEqual({
+    overtime_minutes: 60,
+  });
+  await db.query("select set_boleta_received($1,'2026-11-02',false,2)", [worker]);
+  await db.query('select save_payment_entry($1,3)', [JSON.stringify(edit)]);
+  expect((await db.query('select overtime_minutes,version from payment_entries')).rows[0]).toEqual({
+    overtime_minutes: 120,
+    version: 4,
+  });
+});
 it('guarda y corrige ajustes semanales con control de versión y auditoría', async () => {
   await db.query('select save_payment_entry($1,0)', [payload()]);
   await denied('select save_payment_entry($1,0)', [payload()], /cambiaron/);

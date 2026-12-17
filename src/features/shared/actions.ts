@@ -61,6 +61,35 @@ export async function mutate(action: string, input: unknown): Promise<ActionResu
         check(error);
         break;
       }
+      case 'boleta-received': {
+        await requireAdmin();
+        const v = z
+          .object({
+            worker_id: id,
+            week_start: z.iso.date(),
+            received: z.boolean(),
+            version: z.number().int().positive(),
+          })
+          .parse(input);
+        const { error } = await db.rpc('set_boleta_received', {
+          target_worker: v.worker_id,
+          target_week: v.week_start,
+          received: v.received,
+          expected_version: v.version,
+        });
+        if (error?.code === 'PGRST202')
+          throw new Error(
+            'Falta aplicar la migración 202612170017 en Supabase. No se cambió la recepción.',
+          );
+        check(error);
+        revalidatePath('/', 'layout');
+        return {
+          ok: true,
+          message: v.received
+            ? 'Boleta marcada como recibida. Puedes consultarla en Recibidas.'
+            : 'Boleta devuelta a pendientes.',
+        };
+      }
       case 'payment-save': {
         await requireAdmin();
         const { version, ...payload } = paymentInputSchema.parse(input);

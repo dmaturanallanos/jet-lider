@@ -4,6 +4,7 @@ import {
   grossFromNet,
   retentionRate,
   paymentRows,
+  weeklyTotals,
   type PaymentSource,
 } from '@/features/payments/calculations';
 import { paymentWorkbook } from '@/features/payments/workbook';
@@ -36,6 +37,28 @@ it('convierte un día líquido y la hora extra a bruto con redondeo a pesos', ()
   expect(grossFromNet(28500, 1525)).toEqual({ net: 28500, gross: 33628, withholding: 5128 });
   expect(grossFromNet(3166, 1525)).toEqual({ net: 3166, gross: 3736, withholding: 570 });
   expect(grossFromNet(148832, 1525)).toEqual({ net: 148832, gross: 175613, withholding: 26781 });
+});
+it('recibir una boleta mantiene sus montos y el Excel semanal incluye su estado', async () => {
+  const source = fixture();
+  source.entries = [
+    {
+      worker_id: id,
+      overtime_minutes: 0,
+      additions: 0,
+      deductions: 0,
+      contract_net: null,
+      notes: '',
+      version: 1,
+    },
+  ];
+  const before = weeklyTotals(source, '2026-11-03');
+  source.entries[0].boleta_received_at = '2026-11-03T15:30:00Z';
+  expect(weeklyTotals(source, '2026-11-03')).toEqual(before);
+  const book = paymentWorkbook('2026-11-02', '2026-11-03', source);
+  const reopened = new ExcelJS.Workbook();
+  await reopened.xlsx.load(await book.xlsx.writeBuffer());
+  expect(reopened.getWorksheet('Pagos')?.getCell('Q5').value).toBe('Recibida');
+  expect(reopened.getWorksheet('Pagos')?.getCell('R5').value).toBe('03-11-2026 12:30');
 });
 it('reproduce el ejemplo publicado del SII y conserva el líquido en distintos redondeos', () => {
   expect(grossFromNet(211875, 1525)).toEqual({ gross: 250000, withholding: 38125, net: 211875 });

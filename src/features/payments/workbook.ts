@@ -67,8 +67,10 @@ export function paymentWorkbook(start: string, issueDate: string, source: Paymen
       'Retención CLP',
       'Bruto de boleta CLP',
       'Detalle / ajustes',
+      'Recepción de boleta',
+      'Fecha recepción Chile',
     ],
-    [8, 29, 15, 15, 17, 15, 20, 17, 17, 18, 18, 22, 17, 19, 23, 45],
+    [8, 29, 15, 15, 17, 15, 20, 17, 17, 18, 18, 22, 17, 19, 23, 45, 24, 26],
   );
   setup(
     detail,
@@ -103,6 +105,14 @@ export function paymentWorkbook(start: string, issueDate: string, source: Paymen
       r.withholding,
       r.net > 0 ? r.gross : null,
       r.entry?.notes ?? '',
+      r.entry?.boleta_received_at
+        ? 'Recibida'
+        : r.entry
+          ? 'Preparada · por recibir'
+          : 'Sin preparar',
+      r.entry?.boleta_received_at
+        ? `${date(r.entry.boleta_received_at)} ${clock(r.entry.boleta_received_at)}`
+        : '',
     ]);
     for (const shift of source.shifts.filter((s) => s.worker_id === r.worker.id))
       detail.addRow([

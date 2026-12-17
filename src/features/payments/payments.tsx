@@ -16,13 +16,14 @@ import {
   type PaymentRow,
 } from './calculations';
 import { OvertimeInput, parseOvertime } from './overtime-input';
+import { BoletaReceipt } from './boleta-receipt';
 const money = (n: number) =>
   new Intl.NumberFormat('es-CL', {
     style: 'currency',
     currency: 'CLP',
     maximumFractionDigits: 0,
   }).format(n);
-export function WeeklyPayments({ data, date, demo, notify, link }: ViewProps) {
+export function WeeklyPayments({ data, date, demo, notify, link, params }: ViewProps) {
   const start = monday(date),
     router = useRouter();
   const [issueDate, setIssueDate] = useState(today()),
@@ -39,7 +40,15 @@ export function WeeklyPayments({ data, date, demo, notify, link }: ViewProps) {
       return { rows: [], error: e instanceof Error ? e.message : 'Fecha no válida' };
     }
   }, [data.payments, issueDate]);
-  const rows = calculated.rows.filter((r) => r.worker.active || r.included);
+  const allRows = calculated.rows.filter((r) => r.worker.active || r.included);
+  const receivedCount = allRows.filter((r) => r.entry?.boleta_received_at).length;
+  const receiptView =
+    params.receipts === 'received' || params.receipts === 'all' ? params.receipts : 'pending';
+  const rows = allRows.filter(
+    (r) =>
+      receiptView === 'all' ||
+      (receiptView === 'received') === Boolean(r.entry?.boleta_received_at),
+  );
   const totals = data.payments && !calculated.error ? weeklyTotals(data.payments, issueDate) : null;
   async function download() {
     if (demo) {
@@ -131,7 +140,9 @@ export function WeeklyPayments({ data, date, demo, notify, link }: ViewProps) {
         </p>
         <p className="muted">
           Retención del receptor:{' '}
-          {rows[0] ? `${(rows[0].rate / 100).toLocaleString('es-CL')} %` : 'según fecha de emisión'}
+          {allRows[0]
+            ? `${(allRows[0].rate / 100).toLocaleString('es-CL')} %`
+            : 'según fecha de emisión'}
           . Bruto de boleta = líquido ÷ (1 − tasa).{' '}
           <a className="link" href={SII_SOURCE} target="_blank" rel="noreferrer">
             Ver tasa SII
@@ -144,9 +155,39 @@ export function WeeklyPayments({ data, date, demo, notify, link }: ViewProps) {
         </p>
         {calculated.error && <p role="alert">{calculated.error}</p>}
       </section>
+      <section className="stack" style={{ marginTop: 20 }} aria-label="Seguimiento de boletas">
+        <h2>Recepción de boletas</h2>
+        <nav className="row wrap" aria-label="Filtrar recepción de boletas">
+          {[
+            ['pending', 'Pendientes de recibir', allRows.length - receivedCount],
+            ['received', 'Recibidas', receivedCount],
+            ['all', 'Todas', allRows.length],
+          ].map(([value, label, count]) => (
+            <Link
+              key={value}
+              className={`filterchip ${receiptView === value ? 'selected' : ''}`}
+              aria-current={receiptView === value ? 'true' : undefined}
+              aria-label={String(label)}
+              href={link('pagos', { receipts: String(value) })}
+              scroll={false}
+            >
+              {label} ({count})
+            </Link>
+          ))}
+        </nav>
+        <p className="muted">
+          Prepara cada pago y marca la boleta cuando te la envíen. Recibida indica recepción del
+          documento, no un pago realizado. Los totales y el Excel incluyen pendientes y recibidas de
+          toda la semana.
+        </p>
+      </section>
       <div className="stack" style={{ marginTop: 20 }}>
         {rows.map((row) => (
-          <section className="panel panelbody stack" key={row.worker.id}>
+          <section
+            className="panel panelbody stack"
+            key={row.worker.id}
+            aria-label={`Pago de ${row.worker.full_name}`}
+          >
             <div className="row spread wrap">
               <h2>{row.worker.full_name}</h2>
               <Badge>
@@ -155,6 +196,15 @@ export function WeeklyPayments({ data, date, demo, notify, link }: ViewProps) {
                   : row.worker.employment_type === 'contrato'
                     ? 'Contrato'
                     : 'Sin modalidad'}
+              </Badge>
+            </div>
+            <div>
+              <Badge tone={row.entry?.boleta_received_at ? 'green' : ''}>
+                {row.entry?.boleta_received_at
+                  ? 'Recibida'
+                  : row.entry
+                    ? 'Preparada · por recibir'
+                    : 'Sin preparar'}
               </Badge>
             </div>
             <p>
@@ -186,7 +236,7 @@ export function WeeklyPayments({ data, date, demo, notify, link }: ViewProps) {
             <div className="row wrap">
               <button
                 className="btn"
-                disabled={!row.worker.employment_type}
+                disabled={!row.worker.employment_type || Boolean(row.entry?.boleta_received_at)}
                 onClick={() => {
                   setSelected(row);
                   setMessage('');
@@ -198,11 +248,31 @@ export function WeeklyPayments({ data, date, demo, notify, link }: ViewProps) {
                 Ficha y modalidad
               </Link>
             </div>
+            <BoletaReceipt
+              key={`${row.worker.id}-${row.entry?.version ?? 0}`}
+              row={row}
+              week={start}
+              demo={demo}
+              notify={notify}
+            />
+            {row.entry?.boleta_received_at && (
+              <small className="muted">
+                Para corregir la preparación, vuelve primero la boleta a pendientes.
+              </small>
+            )}
           </section>
         ))}
       </div>
       {!rows.length && !calculated.error && (
-        <Empty title="No hay trabajadores para preparar pagos" />
+        <Empty
+          title={
+            receiptView === 'received'
+              ? 'No hay boletas recibidas en esta semana'
+              : receiptView === 'pending'
+                ? 'No quedan boletas pendientes de recibir'
+                : 'No hay trabajadores para preparar pagos'
+          }
+        />
       )}
       {selected && (
         <Modal title={`Pago de ${selected.worker.full_name}`} onClose={() => setSelected(null)}>

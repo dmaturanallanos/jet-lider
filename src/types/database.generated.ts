@@ -223,6 +223,8 @@ export type Database = {
           created_at: string;
           updated_at: string;
           version: number;
+          boleta_received_at: string | null;
+          boleta_received_by: string | null;
         };
         Insert: {
           id?: string;
@@ -239,6 +241,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           version?: number;
+          boleta_received_at?: string | null;
+          boleta_received_by?: string | null;
         };
         Update: {
           id?: string;
@@ -255,6 +259,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           version?: number;
+          boleta_received_at?: string | null;
+          boleta_received_by?: string | null;
         };
         Relationships: [];
       };
@@ -772,25 +778,30 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       can_task: { Args: { target: string }; Returns: boolean };
-      can_edit_entry: { Args: { target: string }; Returns: boolean };
+      can_entry: { Args: { target: string }; Returns: boolean };
       is_active: { Args: Record<string, never>; Returns: boolean };
       is_admin: { Args: Record<string, never>; Returns: boolean };
-      can_entry: { Args: { target: string }; Returns: boolean };
-      mark_attendance_present: { Args: { items: Json }; Returns: number };
+      can_edit_entry: { Args: { target: string }; Returns: boolean };
       save_shift_batch: {
         Args: { request_id: string; items: Json; series_description?: string };
         Returns: number;
       };
-      team_authors: { Args: Record<string, never>; Returns: { user_id: string; name: string }[] };
+      mark_attendance_present: { Args: { items: Json }; Returns: number };
       my_contact: {
         Args: Record<string, never>;
         Returns: { email: string | null; phone: string | null }[];
       };
-      set_avatar: { Args: { target_worker: string; object_path: string }; Returns: undefined };
-      save_contract_month: {
-        Args: { payload: Json; expected_version: number };
+      team_authors: { Args: Record<string, never>; Returns: { user_id: string; name: string }[] };
+      set_boleta_received: {
+        Args: {
+          target_worker: string;
+          target_week: string;
+          received: boolean;
+          expected_version: number;
+        };
         Returns: undefined;
       };
+      set_avatar: { Args: { target_worker: string; object_path: string }; Returns: undefined };
       save_attendance: {
         Args: {
           target_shift: string;
@@ -801,16 +812,20 @@ export type Database = {
         Returns: undefined;
       };
       save_payment_entry: { Args: { payload: Json; expected_version: number }; Returns: undefined };
-      current_workspace: { Args: Record<string, never>; Returns: string };
-      my_worker_id: { Args: Record<string, never>; Returns: string };
-      save_absence: { Args: { payload: Json; private_note: string }; Returns: string };
-      save_task: {
-        Args: { payload: Json; assignees: string[]; expected_version?: number };
-        Returns: string;
+      save_contract_month: {
+        Args: { payload: Json; expected_version: number };
+        Returns: undefined;
       };
+      current_workspace: { Args: Record<string, never>; Returns: string };
+      save_absence: { Args: { payload: Json; private_note: string }; Returns: string };
+      my_worker_id: { Args: Record<string, never>; Returns: string };
       invitee_account: { Args: { target_worker: string }; Returns: string };
       save_worker: {
         Args: { payload: Json; private_data: Json; expected_version?: number };
+        Returns: string;
+      };
+      save_task: {
+        Args: { payload: Json; assignees: string[]; expected_version?: number };
         Returns: string;
       };
       grant_administrator: {
@@ -818,14 +833,14 @@ export type Database = {
         Returns: string;
       };
       payment_week: { Args: { week_start: string }; Returns: Json };
+      attendance_week: { Args: { week_start: string }; Returns: Json };
+      worker_impact: { Args: { target: string }; Returns: Json };
       contract_payment_month: { Args: { month_start: string }; Returns: Json };
       delete_operational_record: {
         Args: { record_kind: string; target_id: string; expected_version: number };
         Returns: Json;
       };
-      attendance_week: { Args: { week_start: string }; Returns: Json };
       dashboard_summary: { Args: { day: string; week_start: string }; Returns: Json };
-      worker_impact: { Args: { target: string }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

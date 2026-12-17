@@ -163,6 +163,8 @@ export function demoData(date = today()): WorkspaceData {
         contract_net: i % 2 === 1 ? 160000 : null,
         notes: 'Dato ficticio de demostración',
         version: 1,
+        boleta_received_at: i === 2 ? stamp : null,
+        boleta_received_by: i === 2 ? profile.id : null,
       })),
       as_of: dayRange(addDays(week, 7)).start,
     },
