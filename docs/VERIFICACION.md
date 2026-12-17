@@ -2,7 +2,7 @@
 
 ## Actualización: recepción de boletas — 17 de diciembre de 2026
 
-- Migración nueva `202612170017_boleta_receipts.sql` aplicada localmente en PostgreSQL embebido: fecha y actor de recepción, función de administrador limitada al espacio, control de versión y auditoría. No se aplicó desde este entorno a Supabase; requiere SQL Editor del propietario. No marca ni elimina pagos existentes.
+- Migración nueva `202612170017_boleta_receipts.sql` aplicada localmente en PostgreSQL embebido: fecha y actor de recepción, función de administrador limitada al espacio, control de versión y auditoría. El propietario informó su aplicación en Supabase; se verificaron los dos campos, la función disponible y el rechazo de llamadas anónimas (42501). No se marcaron recepciones reales para comprobarla ni se eliminaron pagos.
 - 111 pruebas locales aprobadas y una integración Supabase omitida. Cobertura nueva: preparación previa obligatoria, fecha/actor del servidor, aislamiento de roles y espacios, semanas independientes, rechazo de contrato, reenvíos/versiones, corrección de marca y protección de ajustes recibidos. Se generó/reabrió XLSX con estado/fecha y se comprobó que la recepción no altera los totales.
 - Seis pruebas Playwright aprobadas en escritorio/móvil: pendientes/recibidas/todas, preparación bloqueada al recibir, revisión y demostración de solo lectura, navegación responsive y preparación semanal/mensual existente. No se marcaron recepciones reales ni se enviaron documentos o pagos para probar.
 
