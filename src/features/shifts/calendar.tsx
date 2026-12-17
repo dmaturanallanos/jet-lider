@@ -7,6 +7,8 @@ import { DeleteShift } from './delete-shift';
 import { Attendance, attendanceLabels } from './attendance';
 import { ExportAttendance } from './export-attendance';
 import { BulkAttendance } from './bulk-attendance';
+import { QuickShiftFilters } from './quick-filters';
+import { matchesCalendarDay, matchesCalendarFilters } from './calendar-filters';
 import type { ViewProps } from '@/features/shared/view-props';
 import type { Row } from '@/types/database';
 import { Avatar, Badge, Empty, Modal, Status } from '@/components/ui/primitives';
@@ -26,9 +28,20 @@ export function Calendar(props: ViewProps) {
   const mode = params.mode ?? 'week';
   const admin = canManage(data.profile.role);
   const start = monday(date),
-    days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+    days = Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter((d) =>
+      matchesCalendarDay(d, params.days),
+    );
   const shifts = data.shifts.filter(
-    (s) => mode !== 'mine' || s.worker_id === data.profile.worker_id,
+    (s) =>
+      matchesCalendarFilters(s, params) &&
+      (mode !== 'mine' || s.worker_id === data.profile.worker_id),
+  );
+  const filtered = Boolean(
+    params.type ||
+    params.worker ||
+    params.shiftStatus ||
+    params.location ||
+    ['weekend', 'weekdays'].includes(params.days ?? ''),
   );
   const workers = data.workers.filter(
     (w) =>
@@ -152,13 +165,15 @@ export function Calendar(props: ViewProps) {
               </div>
             </div>
           ))}
-        {!items.length && <Empty title="Sin turnos este día" />}
+        {!items.length && (
+          <Empty title={filtered ? 'Sin turnos con estos filtros' : 'Sin turnos este día'} />
+        )}
       </section>
     );
   }
   const grid = (
     <div className="panel tablewrap">
-      <table className="calendar">
+      <table className={`calendar ${days.length < 7 ? 'calendar-condensed' : ''}`}>
         <thead>
           <tr>
             <th>
@@ -208,7 +223,7 @@ export function Calendar(props: ViewProps) {
                             0,
                           )
                           .toLocaleString('es-CL', { maximumFractionDigits: 1 })}{' '}
-                        h programadas
+                        {filtered ? 'h programadas (filtradas)' : 'h programadas'}
                       </div>
                     </div>
                   </div>
@@ -225,7 +240,9 @@ export function Calendar(props: ViewProps) {
                       </div>
                     ))}
                     {!mine.some((s) => shiftOn(s, d)) && !absence(w.id, d).length && (
-                      <span className="offday">{w.id === 'unassigned' ? '—' : 'Sin turno'}</span>
+                      <span className="offday">
+                        {w.id === 'unassigned' ? '—' : filtered ? 'Sin coincidencias' : 'Sin turno'}
+                      </span>
                     )}
                   </td>
                 ))}
@@ -358,9 +375,23 @@ export function Calendar(props: ViewProps) {
             ))}
         </div>
       </div>
-      <form className="filters" method="get">
+      <QuickShiftFilters {...props} />
+      <form
+        className="filters"
+        method="get"
+        key={[
+          date,
+          mode,
+          params.type,
+          params.worker,
+          params.location,
+          params.shiftStatus,
+          params.days,
+        ].join('|')}
+      >
         <input name="date" type="date" aria-label="Fecha del calendario" defaultValue={date} />
         <input type="hidden" name="mode" value={mode} />
+        <input type="hidden" name="days" value={params.days ?? ''} />
         <select name="worker" aria-label="Filtrar trabajador" defaultValue={params.worker ?? ''}>
           <option value="">Todo el equipo</option>
           {data.workers.map((w) => (
@@ -396,11 +427,19 @@ export function Calendar(props: ViewProps) {
         <button className="btn">Aplicar</button>
         <Link
           className="btn ghost"
-          href={link('turnos', { worker: '', type: '', shiftStatus: '', location: '' })}
+          href={link('turnos', { worker: '', type: '', shiftStatus: '', location: '', days: '' })}
         >
           Limpiar
         </Link>
       </form>
+      {filtered && (
+        <p className="muted" style={{ marginBottom: 16, fontSize: 12 }}>
+          {shifts.length} turnos coinciden en el período cargado. Las horas mostradas corresponden a
+          los filtros activos.
+          {['weekend', 'weekdays'].includes(params.days ?? '') &&
+            ' El día corresponde al inicio del turno en America/Santiago.'}
+        </p>
+      )}
       {admin && (
         <div className="row wrap" style={{ marginBottom: 18 }}>
           <button className="btn" onClick={() => edit({ kind: 'copy' })}>
@@ -408,7 +447,7 @@ export function Calendar(props: ViewProps) {
             Copiar semana
           </button>
           <ExportAttendance date={date} demo={props.demo} notify={props.notify} />
-          <BulkAttendance {...props} />
+          <BulkAttendance {...props} data={{ ...data, shifts }} />
           <button className="btn" onClick={() => edit({ kind: 'absence' })}>
             <Plus />
             Ausencia o día libre
@@ -426,15 +465,30 @@ export function Calendar(props: ViewProps) {
                 <span className={d === today() ? 'link' : 'muted'}>
                   {dateLabel(d, { day: '2-digit', month: 'short' })}
                 </span>
-                <Link href={link('turnos', { mode: 'day', date: d })}>
-                  {shifts.filter((s) => shiftOn(s, d) && s.status !== 'cancelled').length} turnos
-                </Link>
+                {matchesCalendarDay(d, params.days) ? (
+                  <Link href={link('turnos', { mode: 'day', date: d })}>
+                    {shifts.filter((s) => shiftOn(s, d) && s.status !== 'cancelled').length} turnos
+                  </Link>
+                ) : (
+                  <small className="muted">Fuera del filtro</small>
+                )}
               </div>
             ),
           )}
         </div>
       ) : mode === 'day' ? (
-        agenda(date)
+        matchesCalendarDay(date, params.days) ? (
+          agenda(date)
+        ) : (
+          <section className="panel">
+            <Empty title="Este día está fuera del filtro seleccionado">
+              Cambia de fecha o abre la semana para consultar los días que coinciden.
+            </Empty>
+            <Link className="btn" href={link('turnos', { mode: 'week' })}>
+              Ver semana filtrada
+            </Link>
+          </section>
+        )
       ) : mode === 'grid' ? (
         grid
       ) : (

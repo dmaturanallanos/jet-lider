@@ -1,5 +1,11 @@
 # Verificación de la entrega
 
+## Actualización: filtros rápidos de Turnos — 17 de diciembre de 2026
+
+- Filtros combinables por tipo configurado y por días (todos, lunes a viernes, sábado/domingo), persistidos en la URL. La consulta de turnos filtra en servidor con intervalos de America/Santiago; no requiere migraciones. La cuadrícula/agenda, subtotales y selección múltiple respetan los filtros; el Excel semanal conserva su alcance de semana completa.
+- Dos pruebas unitarias aprobadas: combinación de tipo/día, diferencia entre fecha UTC y Chile, fines de semana mensuales y duración de 47 horas al adelantar el reloj. Pruebas Playwright aprobadas en escritorio y móvil para combinación/limpieza/persistencia, vistas día/mes/cuadrícula, navegación y asistencia múltiple. Tipos, lint y build verificados antes de publicar.
+- Consulta remota de solo lectura (`HEAD`, sin recuperar registros) aceptada por Supabase con el filtro de fechas. No se modificaron turnos ni asistencias para probar los botones.
+
 ## Actualización: asistencia múltiple — 5 de diciembre de 2026
 
 - Mejora posterior: selección de varias fechas de la semana o período mensual, agrupación por trabajador, búsqueda, selección por persona y de todos los visibles, filtros opcionales y selección persistente con aviso de filas ocultas. Cuatro pruebas de navegador aprobadas (flujo y navegación en escritorio/móvil), tipos, lint y build correctos; capturas de selección y revisión inspeccionadas. Reutiliza la migración 16, sin cambios nuevos de base de datos. La migración 16 ya se verificó disponible en Supabase, con acceso anónimo rechazado; no se marcaron asistencias reales para comprobar la interfaz.

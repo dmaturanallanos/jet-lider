@@ -1,4 +1,62 @@
 import { test, expect } from '@playwright/test';
+test('filtros rápidos combinan tipo y días, conservan selección y se limpian', async ({ page }) => {
+  await page.goto('/demo/turnos?date=2020-11-02&mode=grid');
+  const types = page.getByRole('navigation', { name: 'Filtro rápido por tipo', exact: true });
+  const days = page.getByRole('navigation', { name: 'Filtro rápido por días', exact: true });
+  await types.getByRole('link', { name: 'Tarde', exact: true }).click();
+  await expect(types.getByRole('link', { name: 'Tarde', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(page.getByLabel('Filtrar tipo de turno')).toHaveValue(
+    '00000000-0000-4000-8000-000000000201',
+  );
+  const shifts = page.locator('table.calendar button.shift');
+  expect(await shifts.count()).toBeGreaterThan(0);
+  for (const text of await shifts.allTextContents()) expect(text).toContain('Tarde');
+  await days.getByRole('link', { name: 'Fin de semana', exact: true }).click();
+  await expect(page).toHaveURL(/days=weekend/);
+  await expect(types.getByRole('link', { name: 'Tarde', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(page.locator('table.calendar th')).toHaveCount(3);
+  await expect(shifts).toHaveCount(0);
+  await page.getByRole('button', { name: 'Aplicar', exact: true }).click();
+  await expect(page).toHaveURL(/days=weekend/);
+  await types.getByRole('link', { name: 'Todos los tipos', exact: true }).click();
+  await expect(shifts).toHaveCount(1);
+  await expect(shifts.first()).toContainText('09:00');
+  await page.reload();
+  await expect(days.getByRole('link', { name: 'Fin de semana', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await page.getByRole('link', { name: 'Limpiar', exact: true }).click();
+  await expect(page.locator('table.calendar th')).toHaveCount(8);
+  await expect(days.getByRole('link', { name: 'Todos los días', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await days.getByRole('link', { name: 'Lunes a viernes', exact: true }).click();
+  await expect(page.locator('table.calendar th')).toHaveCount(6);
+  await days.getByRole('link', { name: 'Fin de semana', exact: true }).click();
+  await expect(days.getByRole('link', { name: 'Fin de semana', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await page.getByRole('link', { name: 'Día', exact: true }).click();
+  await expect(
+    page.getByText('Este día está fuera del filtro seleccionado', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Ver semana filtrada', exact: true }).click();
+  await page.getByRole('link', { name: 'Mes', exact: true }).click();
+  await expect(page.locator('.monthgrid .monthday')).toHaveCount(42);
+  await expect(page.getByText('Fuera del filtro', { exact: true })).toHaveCount(30);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
+    true,
+  );
+});
 test('asistencia múltiple selecciona distintas fechas y trabajadores conservando los filtros', async ({
   page,
 }) => {

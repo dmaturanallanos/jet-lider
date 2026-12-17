@@ -7,6 +7,7 @@ import type { View, WorkspaceData } from './types';
 import type { Row } from '@/types/database';
 import { paymentSourceSchema } from '@/features/payments/calculations';
 import { monthStart, monthlySourceSchema } from '@/features/payments/monthly-calculations';
+import { calendarDayWindows } from '@/features/shifts/calendar-filters';
 export async function getWorkspace(
   view: View,
   date: string,
@@ -106,6 +107,10 @@ export async function getWorkspace(
   if (params.type) sq = sq.eq('type_id', params.type);
   if (params.location) sq = sq.ilike('location', `%${params.location.replace(/[%_]/g, '')}%`);
   if (params.shiftStatus) sq = sq.eq('status', params.shiftStatus);
+  if (view === 'turnos' && ['weekend', 'weekdays'].includes(params.days ?? '')) {
+    const windows = calendarDayWindows(start, days, params.days!);
+    sq = sq.or(windows.map((w) => `and(starts_at.gte.${w.start},starts_at.lt.${w.end})`).join(','));
+  }
   if (params.entryType) eq = eq.eq('type', params.entryType);
   if (params.author) eq = eq.eq('created_by', params.author);
   if (params.taskWorker) {

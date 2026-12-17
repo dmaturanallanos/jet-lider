@@ -536,6 +536,34 @@ td strong {
   min-width: 1000px;
   table-layout: fixed;
 }
+.calendar.calendar-condensed {
+  min-width: 520px;
+}
+.quickfilters {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.quickfilters nav > span {
+  font-size: 12px;
+  min-width: 82px;
+}
+.filterchip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12px;
+  background: var(--panel);
+}
+.filterchip:hover {
+  border-color: var(--accent);
+}
+.filterchip.selected {
+  background: var(--hover);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
 .calendar th {
   height: 69px;
   text-align: center;
